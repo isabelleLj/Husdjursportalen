@@ -110,16 +110,9 @@ CREATE TABLE `ad_images` (
     `image_url` VARCHAR(500) COLLATE utf8mb4_unicode_ci NOT NULL,
     `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
     `is_primary` TINYINT(1) NOT NULL DEFAULT 0,
-    `primary_ad_id` BIGINT UNSIGNED GENERATED ALWAYS AS (
-        CASE
-            WHEN `is_primary` = 1 THEN `ad_id`
-            ELSE NULL
-        END
-    ) STORED,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_ad_images_ad_id` (`ad_id`),
-    UNIQUE KEY `uq_ad_images_one_primary_per_ad` (`primary_ad_id`),
     CONSTRAINT `fk_ad_images_ad` FOREIGN KEY (`ad_id`) REFERENCES `ads` (`id`) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -340,59 +333,7 @@ CREATE TABLE `moderation_actions` (
     CONSTRAINT `fk_moderation_report` FOREIGN KEY (`report_id`) REFERENCES `reports` (`id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Max fem bilder per annons. Triggern låser annonsraden så att samtidiga
--- uppladdningar till samma annons inte kan passera kontrollen parallellt.
-DELIMITER $$
-
-CREATE TRIGGER `trg_ad_images_max_five_insert`
-BEFORE INSERT ON `ad_images`
-FOR EACH ROW
-BEGIN
-    DECLARE v_ad_id BIGINT UNSIGNED;
-    DECLARE v_image_count INT UNSIGNED;
-
-    SELECT `id`
-    INTO v_ad_id
-    FROM `ads`
-    WHERE `id` = NEW.`ad_id`
-    FOR UPDATE;
-
-    SELECT COUNT(*)
-    INTO v_image_count
-    FROM `ad_images`
-    WHERE `ad_id` = NEW.`ad_id`;
-
-    IF v_image_count >= 5 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'En annons får ha högst fem bilder.';
-    END IF;
-END$$
-
-CREATE TRIGGER `trg_ad_images_max_five_update`
-BEFORE UPDATE ON `ad_images`
-FOR EACH ROW
-BEGIN
-    DECLARE v_ad_id BIGINT UNSIGNED;
-    DECLARE v_image_count INT UNSIGNED;
-
-    IF NEW.`ad_id` <> OLD.`ad_id` THEN
-        SELECT `id`
-        INTO v_ad_id
-        FROM `ads`
-        WHERE `id` = NEW.`ad_id`
-        FOR UPDATE;
-
-        SELECT COUNT(*)
-        INTO v_image_count
-        FROM `ad_images`
-        WHERE `ad_id` = NEW.`ad_id`
-          AND `id` <> OLD.`id`;
-
-        IF v_image_count >= 5 THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'En annons får ha högst fem bilder.';
-        END IF;
-    END IF;
-END$$
-
-DELIMITER;
+-- Affärsregler för bilder:
+-- Backend ska kontrollera att en annons har högst fem bilder
+-- och att högst en bild per annons har is_primary = 1.
+-- Dessa regler hanteras i backend i stället för med genererade kolumner/triggers.
