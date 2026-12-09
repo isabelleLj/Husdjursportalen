@@ -1,10 +1,10 @@
 -- Husdjursportalen: återskapa databasen från grunden.
--- OBS: DROP DATABASE tar bort husdjursportalen_v2 och allt innehåll i den.
-DROP DATABASE IF EXISTS `husdjursportalen_v2`;
+-- OBS: DROP DATABASE tar bort husdjursportalen och allt innehåll i den.
+DROP DATABASE IF EXISTS `husdjursportalen`;
 
-CREATE DATABASE `husdjursportalen_v2` CHARACTER SET utf8mb4 COLLATE utf8mb4_swedish_ci;
+CREATE DATABASE `husdjursportalen` CHARACTER SET utf8mb4 COLLATE utf8mb4_swedish_ci;
 
-USE `husdjursportalen_v2`;
+USE `husdjursportalen`;
 -- MySQL 8.0+ / InnoDB / utf8mb4
 -- Denna fil återskapar databasen från grunden. Befintliga data i databasen raderas.
 -- Designfrågor som saknar beslut är markerade med TODO nedan.

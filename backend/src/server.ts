@@ -1,12 +1,12 @@
 import express from "express";
-
+import { db } from "./config/db";
+import adRoutes from "./routes/adRoutes";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
 app.use(express.json());
+app.use("/api/ads", adRoutes);
 
-// Test route
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "ok",
@@ -14,7 +14,19 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    await db.query("SELECT 1");
+
+    console.log("Database connection established!");
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Could not connect to database:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
