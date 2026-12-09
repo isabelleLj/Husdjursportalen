@@ -4,19 +4,21 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-   "dev": "tsx watch src/server.ts",
-   "build": "tsc",
-   "start": "node dist/server.js",
-   "db:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\scripts\\setup-database.ps1",
-   "db:setup:force": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\scripts\\setup-database.ps1 -Force",
-   "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "db:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\scripts\\setup-database.ps1",
+    "db:setup:force": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\scripts\\setup-database.ps1 -Force",
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mysql2": "^3.26.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
