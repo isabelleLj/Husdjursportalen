@@ -3,6 +3,11 @@ import { db } from "./config/db";
 import adRoutes from "./routes/adRoutes";
 const app = express();
 const PORT = process.env.PORT || 3000;
+import cors from "cors";
+
+app.use(cors({
+  origin: "http://localhost:5173",
+}));
 
 app.use(express.json());
 app.use("/api/ads", adRoutes);
@@ -13,6 +18,8 @@ app.get("/api/health", (req, res) => {
     message: "Husdjursportalen API is running!",
   });
 });
+
+
 
 async function startServer() {
   try {
