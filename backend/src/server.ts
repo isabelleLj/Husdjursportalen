@@ -1,15 +1,20 @@
 import express from "express";
 import { db } from "./config/db";
 import adRoutes from "./routes/adRoutes";
+import userRoutes from "./routes/userRoutes";
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 import cors from "cors";
 
-app.use(cors({
-  origin: "http://localhost:5173",
-}));
 
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  })
+); 
 app.use(express.json());
+app.use("/api/users", userRoutes);
 app.use("/api/ads", adRoutes);
 
 app.get("/api/health", (req, res) => {
