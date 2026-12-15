@@ -12,13 +12,15 @@ USE `husdjursportalen`;
 -- TODO: Bekräfta om users ska ha profilnamn/telefonfält utöver fälten nedan; sådana finns i den alternativa uppladdade setup.sql men är inte specificerade i den granskade modellen.
 CREATE TABLE `users` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `auth0_id` VARCHAR(255) COLLATE utf8mb4_bin DEFAULT NULL,
     `email` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-    `password_hash` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `password_hash` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
     `role` ENUM('USER', 'ADMIN', 'MODERATOR') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'USER',
     `email_verified_at` DATETIME DEFAULT NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_users_auth0_id` (`auth0_id`),
     UNIQUE KEY `uq_users_email` (`email`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
