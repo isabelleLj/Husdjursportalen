@@ -5,8 +5,11 @@ import { db } from "../config/db";
 interface AdRow extends RowDataPacket {
   id: number;
   title: string;
+  description: string;
   price: string;
+  previous_price: string | null;
   condition: string;
+  negotiable: number;
   category: string;
   image: string | null;
   publishedAt: Date | null;
@@ -33,5 +36,62 @@ export const getAllAds = async () => {
     ORDER BY ads.published_at DESC
   `);
 
+
+  
   return rows;
+};
+
+interface AdImageRow extends RowDataPacket {
+  id: number;
+  image_url: string;
+  sort_order: number;
+  is_primary: number;
+}
+
+export const getAdById = async (id: number) => {
+  const [rows] = await db.execute<AdRow[]>(
+    `
+      SELECT
+        ads.id,
+        ads.title,
+        ads.description,
+        ads.price,
+        ads.previous_price,
+        ads.condition,
+        ads.negotiable,
+        categories.name AS category,
+        ads.published_at AS publishedAt
+      FROM ads
+      INNER JOIN categories
+        ON ads.category_id = categories.id
+      WHERE ads.id = ?
+        AND ads.status = 'ACTIVE'
+        AND (ads.expires_at IS NULL OR ads.expires_at > NOW())
+      LIMIT 1
+    `,
+    [id]
+  );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const [images] = await db.execute<AdImageRow[]>(
+    `
+      SELECT
+        id,
+        image_url,
+        sort_order,
+        is_primary
+      FROM ad_images
+      WHERE ad_id = ?
+      ORDER BY sort_order ASC
+    `,
+    [id]
+  );
+
+  return {
+    ...rows[0],
+    images,
+  };
 };
