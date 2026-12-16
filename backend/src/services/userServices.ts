@@ -1,4 +1,4 @@
-import { RowDataPacket } from "mysql2";
+import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../config/db";
 
 interface AuthenticatedUserRow extends RowDataPacket {
@@ -107,4 +107,90 @@ export const getOrLinkUserByAuth0 = async (accessToken: string) => {
   }
 
   return getUserByAuth0Id(auth0User.sub);
+};
+
+export interface CreateSellerProfileInput {
+  sellerType: "PRIVATE" | "BUSINESS";
+  displayName: string;
+  companyName?: string;
+  organizationNumber?: string;
+  businessEmail?: string;
+  businessAddress?: string;
+}
+
+interface UserIdRow extends RowDataPacket {
+  id: number | string;
+}
+
+export const createSellerProfile = async (
+  auth0Id: string,
+  input: CreateSellerProfileInput,
+) => {
+  if (!input.displayName.trim()) {
+    throw new Error("A display name is required");
+  }
+
+  if (
+    input.sellerType === "BUSINESS" &&
+    (!input.companyName?.trim() || !input.organizationNumber?.trim())
+  ) {
+    throw new Error("Company name and organization number are required");
+  }
+
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [users] = await connection.execute<UserIdRow[]>(
+      "SELECT id FROM users WHERE auth0_id = ? FOR UPDATE",
+      [auth0Id],
+    );
+
+    const user = users[0];
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const [existingProfiles] = await connection.execute<RowDataPacket[]>(
+      "SELECT id FROM seller_profiles WHERE user_id = ? LIMIT 1",
+      [user.id],
+    );
+
+    if (existingProfiles.length > 0) {
+      throw new Error("Seller profile already exists");
+    }
+
+    const [sellerProfileResult] =
+      await connection.execute<ResultSetHeader>(
+        `INSERT INTO seller_profiles (user_id, seller_type, display_name)
+         VALUES (?, ?, ?)`,
+        [user.id, input.sellerType, input.displayName.trim()],
+      );
+
+    if (input.sellerType === "BUSINESS") {
+      await connection.execute(
+        `INSERT INTO business_details
+          (seller_profile_id, company_name, organization_number, business_email, business_address)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          sellerProfileResult.insertId,
+          input.companyName!.trim(),
+          input.organizationNumber!.trim(),
+          input.businessEmail?.trim() || null,
+          input.businessAddress?.trim() || null,
+        ],
+      );
+    }
+
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+
+  return getUserByAuth0Id(auth0Id);
 };

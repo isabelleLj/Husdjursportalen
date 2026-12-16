@@ -1,4 +1,5 @@
 
+
 import { Request, Response } from "express";
 import { getAllAds, getAdById as getAdByIdService } from "../services/adServices";
 

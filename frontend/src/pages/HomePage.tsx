@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { getAds } from "../services/adService";
 import type { Ad } from "../types/ad";
 import { useAuth0 } from "@auth0/auth0-react";
@@ -17,6 +17,11 @@ function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [apiUser, setApiUser] = useState<CurrentUser | null>(null);
+  const [sellerType, setSellerType] = useState<"PRIVATE" | "BUSINESS">(
+    "PRIVATE",
+  );
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const {
     isLoading: isAuthLoading,
@@ -89,6 +94,47 @@ function HomePage() {
     loadCurrentUser();
   }, [isAuthLoading, isAuthenticated, getAccessTokenSilently]);
 
+  const handleSellerProfileSubmit = async (
+    event: SubmitEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setProfileError(null);
+    setIsSavingProfile(true);
+
+    try {
+      const accessToken = await getAccessTokenSilently();
+
+      const response = await fetch(
+        "http://localhost:3000/api/users/me/seller-profile",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(Object.fromEntries(formData.entries())),
+        },
+      );
+
+      const createdProfile: CurrentUser = await response.json();
+
+      if (!response.ok) {
+        throw new Error("Kunde inte skapa säljarprofilen");
+      }
+
+      setApiUser(createdProfile);
+    } catch (error) {
+      setProfileError(
+        error instanceof Error
+          ? error.message
+          : "Kunde inte skapa säljarprofilen",
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
   return (
     <main>
       <h1>Välkommen till Husdjursportalen!</h1>
@@ -106,6 +152,62 @@ function HomePage() {
               <p>Säljartyp: {apiUser.sellerType ?? "Inte angiven"}</p>
             </>
           )}
+
+          {apiUser && !apiUser.sellerProfileId && (
+            <form onSubmit={handleSellerProfileSubmit}>
+              <h2>Skapa säljarprofil</h2>
+
+              <label>
+                Säljartyp
+                <select
+                  name="sellerType"
+                  value={sellerType}
+                  onChange={(event) =>
+                    setSellerType(event.target.value as "PRIVATE" | "BUSINESS")
+                  }
+                >
+                  <option value="PRIVATE">Privatperson</option>
+                  <option value="BUSINESS">Företag</option>
+                </select>
+              </label>
+
+              <label>
+                Visningsnamn
+                <input name="displayName" required maxLength={100} />
+              </label>
+
+              {sellerType === "BUSINESS" && (
+                <>
+                  <label>
+                    Företagsnamn
+                    <input name="companyName" required maxLength={255} />
+                  </label>
+
+                  <label>
+                    Organisationsnummer
+                    <input name="organizationNumber" required maxLength={50} />
+                  </label>
+
+                  <label>
+                    Företagets e-post
+                    <input name="businessEmail" type="email" maxLength={255} />
+                  </label>
+
+                  <label>
+                    Företagsadress
+                    <input name="businessAddress" maxLength={255} />
+                  </label>
+                </>
+              )}
+
+              {profileError && <p role="alert">{profileError}</p>}
+
+              <button type="submit" disabled={isSavingProfile}>
+                {isSavingProfile ? "Sparar..." : "Skapa säljarprofil"}
+              </button>
+            </form>
+          )}
+
           <button
             onClick={() =>
               logout({ logoutParams: { returnTo: window.location.origin } })
