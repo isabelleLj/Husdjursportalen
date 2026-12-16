@@ -3,10 +3,20 @@ import { getAds } from "../services/adService";
 import type { Ad } from "../types/ad";
 import { useAuth0 } from "@auth0/auth0-react";
 
+type CurrentUser = {
+  userId: number | string;
+  email: string;
+  role: string;
+  sellerProfileId: number | string | null;
+  sellerType: "PRIVATE" | "BUSINESS" | null;
+  displayName: string | null;
+};
+
 function HomePage() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [apiUser, setApiUser] = useState<CurrentUser | null>(null);
 
   const {
     isLoading: isAuthLoading,
@@ -38,29 +48,45 @@ function HomePage() {
       return;
     }
 
-    const onboardUser = async () => {
+    const loadCurrentUser = async () => {
       try {
         const accessToken = await getAccessTokenSilently();
 
-        const response = await fetch("http://localhost:3000/api/users/me", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
+        const onboardingResponse = await fetch(
+          "http://localhost:3000/api/users/me",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
           },
-        });
+        );
 
-        if (!response.ok) {
+        if (!onboardingResponse.ok) {
           throw new Error("Kunde inte koppla Auth0-kontot till användaren");
         }
 
-        const linkedUser = await response.json();
-        console.log("Användaren är kopplad:", linkedUser);
+        const profileResponse = await fetch(
+          "http://localhost:3000/api/users/me",
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
+
+        if (!profileResponse.ok) {
+          throw new Error("Kunde inte hämta användarprofilen");
+        }
+
+        const currentUser: CurrentUser = await profileResponse.json();
+        setApiUser(currentUser);
       } catch (error) {
-        console.error("Kunde inte koppla användaren:", error);
+        console.error("Kunde inte läsa användarprofilen:", error);
       }
     };
 
-    onboardUser();
+    loadCurrentUser();
   }, [isAuthLoading, isAuthenticated, getAccessTokenSilently]);
 
   return (
@@ -73,6 +99,13 @@ function HomePage() {
       ) : isAuthenticated ? (
         <>
           <p>Inloggad som {user?.email}</p>
+          {apiUser && (
+            <>
+              <p>Profil från portalen: {apiUser.email}</p>
+              <p>Roll: {apiUser.role}</p>
+              <p>Säljartyp: {apiUser.sellerType ?? "Inte angiven"}</p>
+            </>
+          )}
           <button
             onClick={() =>
               logout({ logoutParams: { returnTo: window.location.origin } })
