@@ -111,7 +111,7 @@ interface CreateAdInput {
 export const createAd = async (input: CreateAdInput) => {
   const [result] = await db.execute<ResultSetHeader>(
     `INSERT INTO ads
-      (seller_profile_id, category_id, title, description, price, condition, status, negotiable)
+      (seller_profile_id, category_id, title, description, price, \`condition\`, status, negotiable)
      VALUES (?, ?, ?, ?, ?, ?, 'DRAFT', ?)`,
     [
       input.sellerProfileId,
@@ -125,4 +125,19 @@ export const createAd = async (input: CreateAdInput) => {
   );
 
   return { id: result.insertId };
+};
+
+interface CategoryRow extends RowDataPacket {
+  id: number | string;
+  name: string;
+}
+
+export const getAllCategories = async () => {
+  const [rows] = await db.execute<CategoryRow[]>(
+    `SELECT id, name
+     FROM categories
+     ORDER BY name ASC`,
+  );
+
+  return rows;
 };

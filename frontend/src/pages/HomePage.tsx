@@ -1,5 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from "react";
-import { getAds } from "../services/adService";
+import { createAd, getAds } from "../services/adService";
 import type { Ad } from "../types/ad";
 import { useAuth0 } from "@auth0/auth0-react";
 
@@ -12,6 +12,11 @@ type CurrentUser = {
   displayName: string | null;
 };
 
+type Category = {
+  id: number | string;
+  name: string;
+};
+
 function HomePage() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -22,6 +27,10 @@ function HomePage() {
   );
   const [profileError, setProfileError] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [adError, setAdError] = useState<string | null>(null);
+  const [isSavingAd, setIsSavingAd] = useState(false);
+  const [adSuccess, setAdSuccess] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   const {
     isLoading: isAuthLoading,
@@ -46,6 +55,27 @@ function HomePage() {
     };
 
     fetchAds();
+  }, []);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:3000/api/ads/categories",
+        );
+
+        if (!response.ok) {
+          throw new Error("Kunde inte hämta kategorierna");
+        }
+
+        const data: Category[] = await response.json();
+        setCategories(data);
+      } catch (error) {
+        console.error("Kunde inte hämta kategorierna:", error);
+      }
+    };
+
+    fetchCategories();
   }, []);
 
   useEffect(() => {
@@ -135,6 +165,49 @@ function HomePage() {
     }
   };
 
+  const handleAdSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+
+    const formData = new FormData(event.currentTarget);
+    setAdError(null);
+    setAdSuccess(null);
+    setIsSavingAd(true);
+
+    try {
+      const accessToken = await getAccessTokenSilently();
+      if (!accessToken) {
+        throw new Error("Kunde inte hämta inloggningstoken");
+      }
+
+      await createAd(
+        {
+          categoryId: Number(formData.get("categoryId")),
+          title: String(formData.get("title") ?? ""),
+          description: String(formData.get("description") ?? ""),
+          price: Number(formData.get("price")),
+          condition: String(formData.get("condition")) as
+            | "NEW"
+            | "LIKE_NEW"
+            | "GOOD"
+            | "USED"
+            | "WORN",
+          negotiable: formData.get("negotiable") === "on",
+        },
+        accessToken,
+      );
+
+      form.reset();
+      setAdSuccess("Annonsutkastet har sparats.");
+    } catch (error) {
+      setAdError(
+        error instanceof Error ? error.message : "Kunde inte skapa annonsen",
+      );
+    } finally {
+      setIsSavingAd(false);
+    }
+  };
+
   return (
     <main>
       <h1>Välkommen till Husdjursportalen!</h1>
@@ -204,6 +277,67 @@ function HomePage() {
 
               <button type="submit" disabled={isSavingProfile}>
                 {isSavingProfile ? "Sparar..." : "Skapa säljarprofil"}
+              </button>
+            </form>
+          )}
+
+          {apiUser?.sellerProfileId && (
+            <form onSubmit={handleAdSubmit}>
+              <h2>Skapa annonsutkast</h2>
+
+              <label>
+                Kategori
+                <select name="categoryId" required>
+                  <option value="">Välj kategori</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Titel
+                <input name="title" required maxLength={150} />
+              </label>
+
+              <label>
+                Beskrivning
+                <textarea name="description" required />
+              </label>
+
+              <label>
+                Pris i kronor
+                <input
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+              </label>
+
+              <label>
+                Skick
+                <select name="condition" required>
+                  <option value="NEW">Ny</option>
+                  <option value="LIKE_NEW">Nästan nyskick</option>
+                  <option value="GOOD">Bra</option>
+                  <option value="USED">Använd</option>
+                  <option value="WORN">Sliten</option>
+                </select>
+              </label>
+
+              <label>
+                <input name="negotiable" type="checkbox" />
+                Priset kan diskuteras
+              </label>
+              {adSuccess && <p role="status">{adSuccess}</p>}
+              {adError && <p role="alert">{adError}</p>}
+
+              <button type="submit" disabled={isSavingAd}>
+                {isSavingAd ? "Sparar..." : "Skapa annonsutkast"}
               </button>
             </form>
           )}

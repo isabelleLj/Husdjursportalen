@@ -194,3 +194,4 @@ export const createSellerProfile = async (
 
   return getUserByAuth0Id(auth0Id);
 };
+

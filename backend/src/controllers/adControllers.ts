@@ -1,7 +1,7 @@
 
 
 import { Request, Response } from "express";
-import { getAllAds, getAdById as getAdByIdService, createAd as createAdService } from "../services/adServices";
+import { getAllAds, getAdById as getAdByIdService, createAd as createAdService, getAllCategories } from "../services/adServices";
 import { getUserByAuth0Id } from "../services/userServices";
 
 export const createAd = async (req: Request, res: Response) => {
@@ -68,6 +68,16 @@ res.status(201).json(ad);
   } catch (error) {
     console.error("Error preparing ad creation:", error);
     res.status(500).json({ message: "Could not prepare ad creation" });
+  }
+};
+
+export const getCategories = async (_req: Request, res: Response) => {
+  try {
+    const categories = await getAllCategories();
+    res.status(200).json(categories);
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    res.status(500).json({ message: "Could not fetch categories" });
   }
 };
 
