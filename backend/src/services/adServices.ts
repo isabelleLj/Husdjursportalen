@@ -1,5 +1,5 @@
 
-import { RowDataPacket } from "mysql2";
+import { RowDataPacket, ResultSetHeader } from "mysql2";
 import { db } from "../config/db";
 
 interface AdRow extends RowDataPacket {
@@ -94,4 +94,35 @@ export const getAdById = async (id: number) => {
     ...rows[0],
     images,
   };
+};
+
+
+
+interface CreateAdInput {
+  sellerProfileId: number | string;
+  categoryId: number;
+  title: string;
+  description: string;
+  price: number;
+  condition: "NEW" | "LIKE_NEW" | "GOOD" | "USED" | "WORN";
+  negotiable: boolean;
+}
+
+export const createAd = async (input: CreateAdInput) => {
+  const [result] = await db.execute<ResultSetHeader>(
+    `INSERT INTO ads
+      (seller_profile_id, category_id, title, description, price, condition, status, negotiable)
+     VALUES (?, ?, ?, ?, ?, ?, 'DRAFT', ?)`,
+    [
+      input.sellerProfileId,
+      input.categoryId,
+      input.title,
+      input.description,
+      input.price,
+      input.condition,
+      input.negotiable ? 1 : 0,
+    ],
+  );
+
+  return { id: result.insertId };
 };
