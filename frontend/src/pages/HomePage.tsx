@@ -250,7 +250,7 @@ function HomePage() {
   };
 
   return (
-    <main>
+    <main className="page-shell">
       <h1>Välkommen till Husdjursportalen!</h1>
       <p>En marknadsplats för hund- och kattprodukter.</p>
 
@@ -268,7 +268,7 @@ function HomePage() {
           )}
 
           {apiUser && !apiUser.sellerProfileId && (
-            <form onSubmit={handleSellerProfileSubmit}>
+            <form className="panel" onSubmit={handleSellerProfileSubmit}>
               <h2>Skapa säljarprofil</h2>
 
               <label>
@@ -323,7 +323,7 @@ function HomePage() {
           )}
 
           {apiUser?.sellerProfileId && (
-            <form onSubmit={handleAdSubmit}>
+            <form className="panel" onSubmit={handleAdSubmit}>
               <h2>Skapa annonsutkast</h2>
 
               <label>
@@ -384,7 +384,7 @@ function HomePage() {
           )}
 
           {apiUser?.sellerProfileId && (
-            <section>
+            <section className="panel">
               <h2>Mina annonser</h2>
 
               {myAdsError && <p role="alert">{myAdsError}</p>}
@@ -419,7 +419,7 @@ function HomePage() {
         </button>
       )}
 
-      <section>
+      <section className="panel">
         <h2>Senaste annonserna</h2>
 
         {isLoading && <p>Annonserna laddas..</p>}
