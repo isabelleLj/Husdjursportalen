@@ -1,7 +1,7 @@
 
 
 import { Request, Response } from "express";
-import { getAllAds, getAdById as getAdByIdService, createAd as createAdService, getAllCategories } from "../services/adServices";
+import { getAllAds, getAdById as getAdByIdService, createAd as createAdService, getAllCategories, getAdsBySellerProfile } from "../services/adServices";
 import { getUserByAuth0Id } from "../services/userServices";
 
 export const createAd = async (req: Request, res: Response) => {
@@ -78,6 +78,35 @@ export const getCategories = async (_req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching categories:", error);
     res.status(500).json({ message: "Could not fetch categories" });
+  }
+};
+
+export const getMyAds = async (req: Request, res: Response) => {
+  const auth0Id = req.auth?.payload.sub;
+
+  if (typeof auth0Id !== "string") {
+    res.status(401).json({ message: "Invalid access token" });
+    return;
+  }
+
+  try {
+    const user = await getUserByAuth0Id(auth0Id);
+
+    if (!user) {
+      res.status(404).json({ message: "User profile not found" });
+      return;
+    }
+
+    if (!user.sellerProfileId) {
+      res.status(400).json({ message: "Create a seller profile first" });
+      return;
+    }
+
+    const ads = await getAdsBySellerProfile(user.sellerProfileId);
+    res.status(200).json(ads);
+  } catch (error) {
+    console.error("Error fetching seller ads:", error);
+    res.status(500).json({ message: "Could not fetch your ads" });
   }
 };
 

@@ -141,3 +141,36 @@ export const getAllCategories = async () => {
 
   return rows;
 };
+
+interface SellerAdRow extends RowDataPacket {
+  id: number;
+  title: string;
+  price: string;
+  condition: string;
+  status: string;
+  category: string;
+  createdAt: Date;
+}
+
+export const getAdsBySellerProfile = async (
+  sellerProfileId: number | string,
+) => {
+  const [rows] = await db.execute<SellerAdRow[]>(
+    `SELECT
+      ads.id,
+      ads.title,
+      ads.price,
+      ads.\`condition\` AS adCondition,
+      ads.status,
+      categories.name AS category,
+      ads.created_at AS createdAt
+    FROM ads
+    INNER JOIN categories
+      ON ads.category_id = categories.id
+    WHERE ads.seller_profile_id = ?
+    ORDER BY ads.created_at DESC`,
+    [sellerProfileId],
+  );
+
+  return rows;
+};

@@ -1,5 +1,10 @@
 import { useEffect, useState, type SubmitEvent } from "react";
-import { createAd, getAds } from "../services/adService";
+import {
+  createAd,
+  getAds,
+  getMyAds,
+  type SellerAd,
+} from "../services/adService";
 import type { Ad } from "../types/ad";
 import { useAuth0 } from "@auth0/auth0-react";
 
@@ -31,6 +36,8 @@ function HomePage() {
   const [isSavingAd, setIsSavingAd] = useState(false);
   const [adSuccess, setAdSuccess] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [myAds, setMyAds] = useState<SellerAd[]>([]);
+  const [myAdsError, setMyAdsError] = useState<string | null>(null);
 
   const {
     isLoading: isAuthLoading,
@@ -124,6 +131,37 @@ function HomePage() {
     loadCurrentUser();
   }, [isAuthLoading, isAuthenticated, getAccessTokenSilently]);
 
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated || !apiUser?.sellerProfileId) {
+      return;
+    }
+
+    const fetchMyAds = async () => {
+      try {
+        const accessToken = await getAccessTokenSilently();
+        if (!accessToken) {
+          throw new Error("Kunde inte hämta inloggningstoken");
+        }
+        const data = await getMyAds(accessToken);
+        setMyAds(data);
+        setMyAdsError(null);
+      } catch (error) {
+        setMyAdsError(
+          error instanceof Error
+            ? error.message
+            : "Kunde inte hämta dina annonser",
+        );
+      }
+    };
+
+    fetchMyAds();
+  }, [
+    isAuthLoading,
+    isAuthenticated,
+    apiUser?.sellerProfileId,
+    getAccessTokenSilently,
+  ]);
+
   const handleSellerProfileSubmit = async (
     event: SubmitEvent<HTMLFormElement>,
   ) => {
@@ -196,6 +234,9 @@ function HomePage() {
         },
         accessToken,
       );
+
+      const updatedAds = await getMyAds(accessToken);
+      setMyAds(updatedAds);
 
       form.reset();
       setAdSuccess("Annonsutkastet har sparats.");
@@ -340,6 +381,28 @@ function HomePage() {
                 {isSavingAd ? "Sparar..." : "Skapa annonsutkast"}
               </button>
             </form>
+          )}
+
+          {apiUser?.sellerProfileId && (
+            <section>
+              <h2>Mina annonser</h2>
+
+              {myAdsError && <p role="alert">{myAdsError}</p>}
+
+              {!myAdsError && myAds.length === 0 && (
+                <p>Du har inga annonser ännu.</p>
+              )}
+
+              {myAds.map((ad) => (
+                <article key={ad.id}>
+                  <h3>{ad.title}</h3>
+                  <p>Pris: {ad.price} kr</p>
+                  <p>Kategori: {ad.category}</p>
+                  <p>Skick: {ad.condition}</p>
+                  <p>Status: {ad.status}</p>
+                </article>
+              ))}
+            </section>
           )}
 
           <button

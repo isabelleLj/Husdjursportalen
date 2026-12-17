@@ -42,3 +42,29 @@ export const createAd = async (
 
   return data;
 };
+
+export interface SellerAd {
+  id: number;
+  title: string;
+  price: string;
+  condition: string;
+  status: string;
+  category: string;
+  createdAt: string;
+}
+
+export const getMyAds = async (accessToken: string): Promise<SellerAd[]> => {
+  const response = await fetch("http://localhost:3000/api/ads/mine", {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message ?? "Kunde inte hämta dina annonser");
+  }
+
+  return data;
+};
